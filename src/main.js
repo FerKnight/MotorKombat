@@ -7,6 +7,13 @@ import { createRace } from './race.js';
 import { createAI } from './ai.js';
 import { createKartCollision } from './kart_collision.js';
 import { createBump } from './bump.js';
+import { createBoost } from './boost.js';
+import { createPickups } from './pickups.js';
+
+// Datos ajustables: siempre frescos, sin caché.
+const response = await fetch('./data/pickups.json', { cache: 'no-store' });
+if (!response.ok) throw new Error(`No se pudo cargar pickups.json (${response.status})`);
+const pickupConfig = await response.json();
 
 const { fog, antialias, adaptiveResolution } = contract.graphics;
 const STEP = 1 / contract.performance.physicsHz;
@@ -46,6 +53,9 @@ const logEvent = (event, data) => console.info(event, JSON.stringify(data));
 const collision = createKartCollision(track, [kart, ai.kart], logEvent);
 const bump = createBump(track, [kart, ai.kart], logEvent);
 
+const boost = createBoost([kart, ai.kart], logEvent);
+const pickups = createPickups(scene, track, [kart, ai.kart], pickupConfig, boost, logEvent);
+
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -77,7 +87,7 @@ function adaptResolution(delta) {
   if (next !== ratio) { ratio = next; renderer.setPixelRatio(ratio); }
 }
 
-let last = performance.now();
+let last = performance.now(); // tras cargar datos
 let acc = 0;
 renderer.setAnimationLoop((now) => {
   if (adaptiveResolution) adaptResolution((now - last) / 1000);
@@ -89,6 +99,8 @@ renderer.setAnimationLoop((now) => {
     collision.update();   // separación e impulso entre karts
     bump.update();        // embestida Q/E
     race.update();        // muro, trampas, checkpoints y posiciones
+    boost.update(STEP);   // temporizador y cancelación
+    pickups.update(STEP); // recolección y reaparición
     acc -= STEP;
   }
   kart.render(acc / STEP);

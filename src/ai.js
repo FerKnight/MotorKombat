@@ -1,5 +1,6 @@
 // IA básica: sigue el óvalo y esquiva trampas. Usa el mismo controlador que el jugador, sin rubber-banding.
 import contract from './contract.js';
+import { BOOST } from './boost.js';
 import { createKartController } from './kart_controller.js';
 import { A, B, locate } from './track_geometry.js';
 
@@ -34,7 +35,7 @@ export function createAI(scene, track, { avoidHazards = true } = {}) {
     const tx = A * Math.cos(u) + (nx / len) * offset;
     const tz = B * Math.sin(u) + (nz / len) * offset;
     const error = wrap(Math.atan2(tx - s.x, tz - s.z) - s.heading);
-    const limit = Math.abs(error) > 0.6 ? AI_TUNING.turnSpeed : AI_TUNING.cruise;
+    const limit = Math.abs(error) > 0.6 ? AI_TUNING.turnSpeed : AI_TUNING.cruise * (s.boostTime > 0 ? BOOST.speed : 1);
     kart.touch.accelerate = s.speed < limit;
     kart.touch.steerLeft = error > AI_TUNING.deadZone;
     kart.touch.steerRight = error < -AI_TUNING.deadZone;

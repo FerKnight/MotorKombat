@@ -1,6 +1,7 @@
 // Three.js r160. Entrada abstracta + conducción arcade del jugador.
 import * as THREE from 'three';
 import contract from './contract.js';
+import { BOOST } from './boost.js';
 
 // [POR DEFINIR] El contrato no fija parámetros de conducción.
 export const TUNING = {
@@ -62,7 +63,8 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
   const mesh = createMesh(color);
   scene.add(mesh);
 
-  const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false, bumpDir: 0, bumpWindow: 0, respawnLock: 0 };
+  const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false, bumpDir: 0, bumpWindow: 0, respawnLock: 0,
+    boostTime: 0, boostLost: false, specialCharges: 0 };
   const prev = { x: state.x, z: state.z, heading: state.heading };
   let bumpTimer = 0, wasL = false, wasR = false, wasSpecial = false;
 
@@ -87,8 +89,10 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     let forward = state.vx * fx + state.vz * fz;
     let lateral = state.vx * rx + state.vz * rz;
 
-    if (i.accelerate && !i.reverse) forward = approach(forward, C.maxSpeed, C.accel * dt);
-    else if (i.reverse && !i.accelerate) {
+    const boosted = state.boostTime > 0;
+    if (i.accelerate && !i.reverse) {
+      forward = approach(forward, C.maxSpeed * (boosted ? BOOST.speed : 1), C.accel * (boosted ? BOOST.accel : 1) * dt);
+    } else if (i.reverse && !i.accelerate) {
       forward = forward > 0.5 ? approach(forward, 0, C.brake * dt) : approach(forward, -C.maxReverse, C.accel * dt);
     } else forward = approach(forward, 0, C.drag * dt);
 
@@ -126,6 +130,8 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     bumpTimer = 0;
     state.bumpWindow = 0;
     state.respawnLock = 1; // sin Bump durante 1 s
+    if (state.boostTime > 0) state.boostLost = true;
+    state.boostTime = 0; // specialCharges se conserva
   }
 
   // Interpola entre pasos fijos para evitar tirones en pantallas de más de 60 Hz.

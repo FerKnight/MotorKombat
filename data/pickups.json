@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0-h5",
+  "respawnSeconds": 8,
+  "spawns": [
+    { "id": "bolt_01", "type": "green_lightning", "angle": 0.25, "offset": 0 },
+    { "id": "star_01", "type": "golden_star", "angle": 0.6, "offset": -3 },
+    { "id": "bolt_02", "type": "green_lightning", "angle": 1.25, "offset": 0 },
+    { "id": "star_02", "type": "golden_star", "angle": 1.8, "offset": 3 }
+  ]
+}
