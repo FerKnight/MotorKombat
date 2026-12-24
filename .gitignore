@@ -1,25 +1,2 @@
-# Scripts locales de sincronización
-descargar.bat
-publicar.bat
 *.bat
-
-# Documentos/notas locales de IA (opcional: borra esta línea si SÍ quieres subir ESTADO.md)
-ESTADO.md
-
-# Temporales de Windows / Editores
-Thumbs.db
-Desktop.ini
-.vscode/
-.idea/
-*.tmp
-*.log
-
-# Node / Web (por si usas HTML5 / Three.js)
-node_modules/
-dist/
-build/
-
-# Godot 4 (por si usas Godot)
-.godot/
-*.import
-export_presets.cfg
+*.gitignore
