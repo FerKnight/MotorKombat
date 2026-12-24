@@ -10,6 +10,7 @@ Framework de carreras de karts con combate (Three.js, módulos ES).
 - `src/weapons.js`: armas
 - `src/input.js`: teclado, táctil e IA
 - `src/main.js`: bucle de juego
+- `src/fx.js`: sombras, bloom, partículas y calidad
 
 ## Ejecutar
 Necesita un servidor (no funciona abriendo el archivo): GitHub Pages o `python -m http.server`.

@@ -1,5 +1,5 @@
 {
- "version": "1.1",
+ "version": "1.2",
  "files": [
   "./",
   "assets/Textures/colormap.png",
@@ -21,6 +21,7 @@
   "src/main.js",
   "src/track.js",
   "src/update.js",
-  "src/weapons.js"
+  "src/weapons.js",
+  "src/fx.js"
  ]
 }

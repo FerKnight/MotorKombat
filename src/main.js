@@ -4,12 +4,14 @@ import { Track } from './track.js';
 import { Kart } from './kart.js';
 import { WEAPONS } from './weapons.js';
 import { playerInput, aiInput } from './input.js';
+import { createFx } from './fx.js';
 
 const $ = id => document.getElementById(id);
 let scene, track, karts, world, crates, presses, def, tracks = [], selected = localStorage.getItem('pista');
 const camera = new THREE.PerspectiveCamera(68, 1, .1, 500);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
+const fx = createFx(renderer, camera);
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize);
 resize();
@@ -30,10 +32,11 @@ function load(next) {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(def.sky);
   scene.fog = new THREE.Fog(def.sky, 80, 260);
-  scene.add(new THREE.HemisphereLight(0xffe2c0, 0x504060, 2.8));
+  scene.add(new THREE.HemisphereLight(0xffe2c0, 0x504060, 1.8));
   track = new Track(scene, def);
   karts = DRIVERS.map((d, n) => new Kart(scene, d, n));
   world = { scene, track, karts, objects: [] };
+  fx.setScene(scene);
   def.boosts.forEach(i => flat([8, .1, 5], 0x33ffcc, i, .06));
   def.mud.forEach(([from, to]) => { for (let i = from; i <= to; i += 2) flat([RACE.width - 1, .08, 3], 0x3a2414, i, .04); });
   crates = def.crates.flatMap(i => [-5, 0, 5].map(off => {
@@ -144,5 +147,5 @@ renderer.setAnimationLoop(now => {
   const lap = Math.max(1, Math.min(RACE.laps, Math.floor(p.prog/track.n) + 1));
   $('info').textContent = racing ? `Vuelta ${lap}/${RACE.laps} · ${ranking().indexOf(p) + 1}.º` + (count > 0 ? ` · ${Math.ceil(count)}` : '') : '';
   $('item').textContent = (p.item || '') + (p.shield > 0 ? ' 🛡' : '');
-  renderer.render(scene, camera);
+  fx.render(dt, karts, def);
 });
