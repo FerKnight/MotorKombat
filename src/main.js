@@ -4,6 +4,7 @@ import contract from './contract.js';
 import { createTrack } from './track.js';
 import { createKartController } from './kart_controller.js';
 import { createRace } from './race.js';
+import { createAI } from './ai.js';
 
 const { fog, antialias, adaptiveResolution } = contract.graphics;
 const STEP = 1 / contract.performance.physicsHz;
@@ -27,9 +28,17 @@ scene.add(sun);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
 
 const track = createTrack(scene);
-const kart = createKartController(scene, track.spawn);
+const kart = createKartController(scene, track.grid.player);
+const ai = createAI(scene, track);
 
-const race = createRace(track, kart, (event, data) => console.info(event, JSON.stringify(data)));
+const race = createRace(track, [kart, ai.kart], (event, data) => {
+  console.info(event, JSON.stringify(data));
+  // Indicador provisional sin HUD: la posición del jugador va en el título de la pestaña.
+  if (event === 'POSITIONS_UPDATED') {
+    const player = data.positions.find((p) => p.id === 'player');
+    document.title = `${player.position}.º - Prototipo de kart`;
+  }
+});
 
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -70,10 +79,12 @@ renderer.setAnimationLoop((now) => {
   last = now;
   while (acc >= STEP) {
     kart.update(STEP);
+    ai.update(STEP);
     race.update();
     acc -= STEP;
   }
   kart.render(acc / STEP);
+  ai.kart.render(acc / STEP);
   updateCamera();
   renderer.render(scene, camera);
 });

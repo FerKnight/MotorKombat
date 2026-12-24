@@ -40,16 +40,24 @@ function addRoad(scene) {
   scene.add(new THREE.Mesh(geo, lambert(0x45434d)));
 }
 
-function addPosts(scene) {
-  const count = SEGMENTS * 2;
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.2, 0.7), lambert(0x8a6a45), count);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < count; i++) {
-    const t = (Math.floor(i / 2) / SEGMENTS) * Math.PI * 2;
-    const p = ovalPoint(t, (i % 2 ? 1 : -1) * (HALF + 1.4));
-    posts.setMatrixAt(i, m.makeTranslation(p.x, 0.6, p.z));
+// Barrera visual: cinta vertical por cada borde.
+function addWall(scene, offset) {
+  const pos = [], index = [];
+  for (let i = 0; i <= SEGMENTS * 2; i++) {
+    const p = ovalPoint((i / (SEGMENTS * 2)) * Math.PI * 2, offset);
+    pos.push(p.x, 0, p.z, p.x, 0.8, p.z);
   }
-  scene.add(posts);
+  for (let i = 0; i < SEGMENTS * 2; i++) {
+    const k = i * 2;
+    index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const material = lambert(0x8a6a45);
+  material.side = THREE.DoubleSide;
+  scene.add(new THREE.Mesh(geo, material));
 }
 
 export function createTrack(scene) {
@@ -58,7 +66,8 @@ export function createTrack(scene) {
   ground.position.y = -0.05;
   scene.add(ground);
   addRoad(scene);
-  addPosts(scene);
+  addWall(scene, -(HALF + 1.2));
+  addWall(scene, HALF + 1.2);
 
   const checkpoints = contract.track.checkpoints.map((cp) => {
     const i = cp.order;
@@ -74,7 +83,7 @@ export function createTrack(scene) {
   });
 
   const hazards = contract.track.hazards.map((hazard, i) => {
-    const [k, offset] = [[0.75, 3], [1.6, -3]][i];
+    const [k, offset] = [[0.75, 4], [1.6, -4]][i];
     const p = ovalPoint(k * Math.PI, offset);
     const radius = 2.5;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 10), new THREE.MeshBasicMaterial({ color: 0xc8321e }));
@@ -85,5 +94,12 @@ export function createTrack(scene) {
   });
 
   const start = ovalPoint(0.08);
-  return { id: contract.track.id, locate, checkpoints, hazards, spawn: { x: start.x, z: start.z, heading: headingAt(0.08) } };
+  // Parrilla según race.startingPositions (gridPosition 1 delante).
+  const grid = {};
+  for (const { id, gridPosition } of contract.race.startingPositions) {
+    const t = gridPosition === 1 ? 0.08 : 0.04;
+    const p = ovalPoint(t, gridPosition === 1 ? -2 : 2);
+    grid[id] = { x: p.x, z: p.z, heading: headingAt(t) };
+  }
+  return { grid, id: contract.track.id, locate, checkpoints, hazards, spawn: { x: start.x, z: start.z, heading: headingAt(0.08) } };
 }

@@ -10,20 +10,23 @@ export const TUNING = {
 };
 
 const KEYS = contract.controls.keyboard;
+export const KART_RADIUS = 1.0; // provisional, usado por las trampas
 const ACTIONS = Object.keys(KEYS);
 
-function createInput() {
+function createInput(keyboard) {
   const keys = new Set();
   const touch = {};   // futuros botones táctiles: touch.accelerate = true, etc.
   const state = {};
   const used = new Set(ACTIONS.flatMap((a) => KEYS[a]));
-  window.addEventListener('keydown', (e) => {
-    if (!used.has(e.code)) return;
-    e.preventDefault();
-    keys.add(e.code);
-  });
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', () => keys.clear());
+  if (keyboard) {
+    window.addEventListener('keydown', (e) => {
+      if (!used.has(e.code)) return;
+      e.preventDefault();
+      keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('blur', () => keys.clear());
+  }
 
   function poll() {
     for (let i = 0; i < ACTIONS.length; i++) {
@@ -37,14 +40,14 @@ function createInput() {
   return { state, touch, poll };
 }
 
-function createMesh() {
+function createMesh(color) {
   const group = new THREE.Group();
   const part = (w, h, d, color, x, y, z) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
     mesh.position.set(x, y, z);
     group.add(mesh);
   };
-  part(1.6, 0.5, 2.6, 0x7a1f1f, 0, 0.6, 0);
+  part(1.6, 0.5, 2.6, color, 0, 0.6, 0);
   part(1.0, 0.4, 0.8, 0xb08a3c, 0, 0.7, 1.4);
   part(0.7, 0.8, 0.6, 0x2b2b33, 0, 1.2, -0.3);
   for (const x of [-1, 1]) for (const z of [-0.9, 0.9]) part(0.45, 0.8, 0.8, 0x0c0c0e, x, 0.4, z);
@@ -53,13 +56,13 @@ function createMesh() {
 
 const approach = (v, target, amount) => (v < target ? Math.min(v + amount, target) : Math.max(v - amount, target));
 
-export function createKartController(scene, spawn) {
+export function createKartController(scene, spawn, { id = 'player', color = 0x7a1f1f, keyboard = true } = {}) {
   const C = TUNING;
-  const input = createInput();
-  const mesh = createMesh();
+  const input = createInput(keyboard);
+  const mesh = createMesh(color);
   scene.add(mesh);
 
-  const state = { id: 'player', x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false };
+  const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false };
   const prev = { x: state.x, z: state.z, heading: state.heading };
   let bumpTimer = 0, wasL = false, wasR = false, wasSpecial = false;
 
