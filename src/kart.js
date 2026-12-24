@@ -18,7 +18,14 @@ export class Kart {
     box(blocks, 1, 1, 1, 0xf6efe2, 0, 1.5, -.5);
     for (const x of [-1.2, 1.2]) for (const z of [-1.1, 1.1]) box(blocks, .5, 1, 1, 0x111111, x, .5, z);
     this.mesh.add(blocks);
-    if (driver.model) new GLTFLoader().load(driver.model, g => { this.mesh.remove(blocks); this.mesh.add(g.scene); });
+    if (driver.model) new GLTFLoader().load(driver.model, g => {
+      // Escala cualquier modelo al largo del kart y lo apoya en el suelo
+      const size = new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3());
+      g.scene.scale.setScalar(3.4 / size.z);
+      g.scene.position.y = -new THREE.Box3().setFromObject(g.scene).min.y;
+      this.mesh.remove(blocks);
+      this.mesh.add(g.scene);
+    });
     scene.add(this.mesh);
   }
   reset(track) {
