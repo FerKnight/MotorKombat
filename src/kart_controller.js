@@ -1,0 +1,120 @@
+// Three.js r160. Entrada abstracta + conducción arcade del jugador.
+import * as THREE from 'three';
+import contract from './contract.js';
+
+// [POR DEFINIR] El contrato no fija parámetros de conducción.
+export const TUNING = {
+  maxSpeed: 32, maxReverse: 10, accel: 18, brake: 34, drag: 7,
+  turnRate: 2.1, driftTurnRate: 2.9, grip: 9, driftGrip: 1.8,
+  driftMinSpeed: 10, bumpImpulse: 12, bumpCooldown: 0.7,
+};
+
+const KEYS = contract.controls.keyboard;
+const ACTIONS = Object.keys(KEYS);
+
+function createInput() {
+  const keys = new Set();
+  const touch = {};   // futuros botones táctiles: touch.accelerate = true, etc.
+  const state = {};
+  const used = new Set(ACTIONS.flatMap((a) => KEYS[a]));
+  window.addEventListener('keydown', (e) => {
+    if (!used.has(e.code)) return;
+    e.preventDefault();
+    keys.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+
+  function poll() {
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const action = ACTIONS[i], codes = KEYS[action];
+      let on = touch[action] === true;
+      for (let j = 0; j < codes.length; j++) on = on || keys.has(codes[j]);
+      state[action] = on;
+    }
+  }
+  poll();
+  return { state, touch, poll };
+}
+
+function createMesh() {
+  const group = new THREE.Group();
+  const part = (w, h, d, color, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+  };
+  part(1.6, 0.5, 2.6, 0x7a1f1f, 0, 0.6, 0);
+  part(1.0, 0.4, 0.8, 0xb08a3c, 0, 0.7, 1.4);
+  part(0.7, 0.8, 0.6, 0x2b2b33, 0, 1.2, -0.3);
+  for (const x of [-1, 1]) for (const z of [-0.9, 0.9]) part(0.45, 0.8, 0.8, 0x0c0c0e, x, 0.4, z);
+  return group;
+}
+
+const approach = (v, target, amount) => (v < target ? Math.min(v + amount, target) : Math.max(v - amount, target));
+
+export function createKartController(scene, spawn) {
+  const C = TUNING;
+  const input = createInput();
+  const mesh = createMesh();
+  scene.add(mesh);
+
+  const state = { id: 'player', x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false };
+  const prev = { x: state.x, z: state.z, heading: state.heading };
+  let bumpTimer = 0, wasL = false, wasR = false, wasSpecial = false;
+
+  function useSpecial() { /* STUB: ataque especial (tecla F) */ }
+
+  function update(dt) {
+    input.poll();
+    const i = input.state;
+    prev.x = state.x; prev.z = state.z; prev.heading = state.heading;
+
+    // Giro: depende de la velocidad y se invierte en reversa.
+    const steer = (i.steerLeft ? 1 : 0) - (i.steerRight ? 1 : 0);
+    const oldFx = Math.sin(state.heading), oldFz = Math.cos(state.heading);
+    const rolling = state.vx * oldFx + state.vz * oldFz;
+    state.drifting = i.powerSlide && steer !== 0 && rolling > C.driftMinSpeed;
+    const authority = Math.max(-1, Math.min(1, rolling / 8));
+    state.heading += steer * (state.drifting ? C.driftTurnRate : C.turnRate) * authority * dt;
+
+    // Velocidad separada en avance y deslizamiento lateral.
+    const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+    const rx = -fz, rz = fx;
+    let forward = state.vx * fx + state.vz * fz;
+    let lateral = state.vx * rx + state.vz * rz;
+
+    if (i.accelerate && !i.reverse) forward = approach(forward, C.maxSpeed, C.accel * dt);
+    else if (i.reverse && !i.accelerate) {
+      forward = forward > 0.5 ? approach(forward, 0, C.brake * dt) : approach(forward, -C.maxReverse, C.accel * dt);
+    } else forward = approach(forward, 0, C.drag * dt);
+
+    lateral *= Math.exp(-(state.drifting ? C.driftGrip : C.grip) * dt);
+
+    bumpTimer = Math.max(0, bumpTimer - dt);
+    const hitL = i.bumpLeft && !wasL, hitR = i.bumpRight && !wasR;
+    if (bumpTimer === 0 && hitL !== hitR) {
+      lateral += hitR ? C.bumpImpulse : -C.bumpImpulse;
+      bumpTimer = C.bumpCooldown;
+    }
+    wasL = i.bumpLeft; wasR = i.bumpRight;
+
+    if (i.special && !wasSpecial) useSpecial();
+    wasSpecial = i.special;
+
+    state.vx = fx * forward + rx * lateral;
+    state.vz = fz * forward + rz * lateral;
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+    state.speed = forward;
+  }
+
+  // Interpola entre pasos fijos para evitar tirones en pantallas de más de 60 Hz.
+  function render(alpha) {
+    mesh.position.set(prev.x + (state.x - prev.x) * alpha, 0, prev.z + (state.z - prev.z) * alpha);
+    mesh.rotation.y = prev.heading + (state.heading - prev.heading) * alpha;
+  }
+  render(1);
+
+  return { mesh, state, input: input.state, touch: input.touch, update, render };
+}

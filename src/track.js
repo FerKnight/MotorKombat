@@ -1,0 +1,85 @@
+// Three.js r160. Óvalo low-poly, 4 checkpoints y 2 peligros (solo marcados en este hito).
+import * as THREE from 'three';
+import contract from './contract.js';
+
+const A = 60, B = 38, WIDTH = 14, SEGMENTS = 64;
+
+// Punto del óvalo en el ángulo t, desplazado `offset` hacia fuera.
+function ovalPoint(t, offset = 0) {
+  const nx = B * Math.cos(t), nz = A * Math.sin(t);
+  const len = Math.hypot(nx, nz);
+  return { x: A * Math.cos(t) + (nx / len) * offset, z: B * Math.sin(t) + (nz / len) * offset };
+}
+// Rumbo de la marcha (0 = +Z).
+const headingAt = (t) => Math.atan2(-A * Math.sin(t), B * Math.cos(t));
+
+function lambert(color) {
+  return new THREE.MeshLambertMaterial({ color, flatShading: true });
+}
+
+function addRoad(scene) {
+  const pos = [], normal = [], index = [];
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const t = (i / SEGMENTS) * Math.PI * 2;
+    for (const side of [-1, 1]) {
+      const p = ovalPoint(t, side * WIDTH / 2);
+      pos.push(p.x, 0, p.z);
+      normal.push(0, 1, 0);
+    }
+  }
+  for (let i = 0; i < SEGMENTS; i++) {
+    const k = i * 2;
+    index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geo.setIndex(index);
+  scene.add(new THREE.Mesh(geo, lambert(0x45434d)));
+}
+
+function addPosts(scene) {
+  const count = SEGMENTS * 2;
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.2, 0.7), lambert(0x8a6a45), count);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < count; i++) {
+    const t = (Math.floor(i / 2) / SEGMENTS) * Math.PI * 2;
+    const p = ovalPoint(t, (i % 2 ? 1 : -1) * (WIDTH / 2 + 0.8));
+    posts.setMatrixAt(i, m.makeTranslation(p.x, 0.6, p.z));
+  }
+  scene.add(posts);
+}
+
+export function createTrack(scene) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), lambert(0x241c1c));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.05;
+  scene.add(ground);
+  addRoad(scene);
+  addPosts(scene);
+
+  const checkpoints = contract.track.checkpoints.map((cp) => {
+    const i = cp.order;
+    const t = i * Math.PI / 2;
+    const p = ovalPoint(t);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(WIDTH, 0.05, 0.8), lambert(i === 0 ? 0xe8e8e8 : 0x3f8fbf));
+    line.position.set(p.x, 0.03, p.z);
+    line.rotation.y = headingAt(t);
+    scene.add(line);
+    return { ...cp, x: p.x, z: p.z, heading: headingAt(t), halfWidth: WIDTH / 2 };
+  });
+
+  const hazards = contract.track.hazards.map((hazard, i) => {
+    const [k, offset] = [[0.75, 3], [1.6, -3]][i];
+    const p = ovalPoint(k * Math.PI, offset);
+    const radius = 3;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 10), new THREE.MeshBasicMaterial({ color: 0xc8321e }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(p.x, 0.06, p.z);
+    scene.add(disc);
+    return { ...hazard, x: p.x, z: p.z, radius };
+  });
+
+  const start = ovalPoint(0.08);
+  return { id: contract.track.id, checkpoints, hazards, spawn: { x: start.x, z: start.z, heading: headingAt(0.08) } };
+}
