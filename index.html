@@ -2,12 +2,35 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prototipo de kart - Hito 1</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#171820}canvas{display:block;touch-action:none}</style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./src/main.js":"./src/main.js?v=h5","./src/contract.js":"./src/contract.js?v=h5","./src/track.js":"./src/track.js?v=h5","./src/track_geometry.js":"./src/track_geometry.js?v=h5","./src/kart_controller.js":"./src/kart_controller.js?v=h5","./src/ai.js":"./src/ai.js?v=h5","./src/race.js":"./src/race.js?v=h5","./src/kart_collision.js":"./src/kart_collision.js?v=h5","./src/bump.js":"./src/bump.js?v=h5","./src/boost.js":"./src/boost.js?v=h5","./src/pickups.js":"./src/pickups.js?v=h5"}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo de kart</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;text-align:center;
+       background:#171820;color:#d8d3c8;font-family:system-ui,sans-serif}
+  a,button{display:inline-block;padding:14px 32px;border:2px solid #b08a3c;background:#7a1f1f;color:#fff;
+           font:inherit;text-decoration:none;cursor:pointer}
+  [hidden]{display:none}
+</style>
 </head>
 <body>
-<script type="module" src="./src/main.js?v=h5"></script>
+<h1>Prototipo de kart</h1>
+<p id="status">Comprobando versión…</p>
+<p><a id="play" href="game.html?v=0.1.6">Jugar</a></p>
+<p><button id="update" type="button" hidden>Actualizar</button></p>
+<script type="module">
+import { checkVersion } from './src/version.js?v=0.1.6';
+const status = document.getElementById('status');
+const update = document.getElementById('update');
+const result = await checkVersion();
+if (result.status === 'update_available') {
+  status.textContent = `Hay una versión nueva: ${result.latest} (tienes ${result.current})`;
+  update.hidden = false;
+  update.onclick = () => location.replace(`index.html?v=${encodeURIComponent(result.latest)}`);
+} else if (result.status === 'up_to_date') {
+  status.textContent = `Versión ${result.current} al día`;
+} else {
+  status.textContent = `No se pudo comprobar la versión. Puedes jugar la ${result.current}.`;
+}
+</script>
 </body>
 </html>

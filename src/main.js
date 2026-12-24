@@ -9,6 +9,7 @@ import { createKartCollision } from './kart_collision.js';
 import { createBump } from './bump.js';
 import { createBoost } from './boost.js';
 import { createPickups } from './pickups.js';
+import { createSpecials } from './specials.js';
 
 // Datos ajustables: siempre frescos, sin caché.
 const response = await fetch('./data/pickups.json', { cache: 'no-store' });
@@ -56,6 +57,8 @@ const bump = createBump(track, [kart, ai.kart], logEvent);
 const boost = createBoost([kart, ai.kart], logEvent);
 const pickups = createPickups(scene, track, [kart, ai.kart], pickupConfig, boost, logEvent);
 
+const specials = createSpecials(scene, track, [kart, ai.kart], race, logEvent);
+
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -100,6 +103,7 @@ renderer.setAnimationLoop((now) => {
     bump.update();        // embestida Q/E
     race.update();        // muro, trampas, checkpoints y posiciones
     boost.update(STEP);   // temporizador y cancelación
+    specials.update(STEP); // KeyF y especiales activos
     pickups.update(STEP); // recolección y reaparición
     acc -= STEP;
   }

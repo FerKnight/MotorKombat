@@ -64,19 +64,22 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
   scene.add(mesh);
 
   const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false, bumpDir: 0, bumpWindow: 0, respawnLock: 0,
-    boostTime: 0, boostLost: false, specialCharges: 0 };
+    boostTime: 0, boostLost: false, specialCharges: 0,
+    specialRequest: false, stunTime: 0, deaths: 0 };
   const prev = { x: state.x, z: state.z, heading: state.heading };
   let bumpTimer = 0, wasL = false, wasR = false, wasSpecial = false;
 
-  function useSpecial() { /* STUB: ataque especial (tecla F) */ }
+  function useSpecial() { state.specialRequest = true; } // lo resuelve specials.js
 
   function update(dt) {
     input.poll();
     const i = input.state;
+    state.stunTime = Math.max(0, state.stunTime - dt);
+    const stunned = state.stunTime > 0; // aturdido: sin motor, giro, Bump ni especial
     prev.x = state.x; prev.z = state.z; prev.heading = state.heading;
 
     // Giro: depende de la velocidad y se invierte en reversa.
-    const steer = (i.steerLeft ? 1 : 0) - (i.steerRight ? 1 : 0);
+    const steer = stunned ? 0 : (i.steerLeft ? 1 : 0) - (i.steerRight ? 1 : 0);
     const oldFx = Math.sin(state.heading), oldFz = Math.cos(state.heading);
     const rolling = state.vx * oldFx + state.vz * oldFz;
     state.drifting = i.powerSlide && steer !== 0 && rolling > C.driftMinSpeed;
@@ -90,7 +93,8 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     let lateral = state.vx * rx + state.vz * rz;
 
     const boosted = state.boostTime > 0;
-    if (i.accelerate && !i.reverse) {
+    if (stunned) forward = approach(forward, 0, C.drag * dt);
+    else if (i.accelerate && !i.reverse) {
       forward = approach(forward, C.maxSpeed * (boosted ? BOOST.speed : 1), C.accel * (boosted ? BOOST.accel : 1) * dt);
     } else if (i.reverse && !i.accelerate) {
       forward = forward > 0.5 ? approach(forward, 0, C.brake * dt) : approach(forward, -C.maxReverse, C.accel * dt);
@@ -102,7 +106,7 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     state.bumpWindow = Math.max(0, state.bumpWindow - dt);
     state.respawnLock = Math.max(0, state.respawnLock - dt);
     const hitL = i.bumpLeft && !wasL, hitR = i.bumpRight && !wasR;
-    if (bumpTimer === 0 && state.respawnLock === 0 && hitL !== hitR) {
+    if (!stunned && bumpTimer === 0 && state.respawnLock === 0 && hitL !== hitR) {
       state.bumpDir = hitR ? 1 : -1;
       state.bumpWindow = 0.25; // tiempo en que la embestida puede alcanzar a otro kart
       lateral += hitR ? C.bumpImpulse : -C.bumpImpulse;
@@ -110,7 +114,7 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     }
     wasL = i.bumpLeft; wasR = i.bumpRight;
 
-    if (i.special && !wasSpecial) useSpecial();
+    if (!stunned && i.special && !wasSpecial) useSpecial();
     wasSpecial = i.special;
 
     state.vx = fx * forward + rx * lateral;
@@ -129,6 +133,9 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     state.drifting = false;
     bumpTimer = 0;
     state.bumpWindow = 0;
+    state.stunTime = 0;
+    state.specialRequest = false;
+    state.deaths++;
     state.respawnLock = 1; // sin Bump durante 1 s
     if (state.boostTime > 0) state.boostLost = true;
     state.boostTime = 0; // specialCharges se conserva

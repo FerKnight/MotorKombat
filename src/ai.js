@@ -21,7 +21,13 @@ export function createAI(scene, track, { avoidHazards = true } = {}) {
     return { angle: angleOf(h.x, h.z), offset: (outer ? -1 : 1) * AI_TUNING.avoidOffset };
   });
 
+  let held = 0;
+
   function update(dt) {
+    // Usa la carga 2 s después de tenerla (pulsación de un solo paso).
+    held = kart.state.specialCharges > 0 ? held + dt : 0;
+    kart.touch.special = held > 2;
+    if (held > 2) held = 0;
     const s = kart.state, t = angleOf(s.x, s.z);
     let offset = 0;
     if (avoidHazards) {
