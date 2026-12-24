@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import contract from './contract.js';
 import { createTrack } from './track.js';
 import { createKartController } from './kart_controller.js';
+import { createRace } from './race.js';
 
 const { fog, antialias, adaptiveResolution } = contract.graphics;
 const STEP = 1 / contract.performance.physicsHz;
@@ -27,6 +28,8 @@ const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
 
 const track = createTrack(scene);
 const kart = createKartController(scene, track.spawn);
+
+const race = createRace(track, kart, (event, data) => console.info(event, JSON.stringify(data)));
 
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -67,6 +70,7 @@ renderer.setAnimationLoop((now) => {
   last = now;
   while (acc >= STEP) {
     kart.update(STEP);
+    race.update();
     acc -= STEP;
   }
   kart.render(acc / STEP);

@@ -109,6 +109,16 @@ export function createKartController(scene, spawn) {
     state.speed = forward;
   }
 
+  // Teletransporte sin interpolar; anula velocidad lineal, derrape y embestida.
+  function respawn(x, z, heading) {
+    state.x = prev.x = x;
+    state.z = prev.z = z;
+    state.heading = prev.heading = heading;
+    state.vx = state.vz = state.speed = 0;
+    state.drifting = false;
+    bumpTimer = 0;
+  }
+
   // Interpola entre pasos fijos para evitar tirones en pantallas de más de 60 Hz.
   function render(alpha) {
     mesh.position.set(prev.x + (state.x - prev.x) * alpha, 0, prev.z + (state.z - prev.z) * alpha);
@@ -116,5 +126,5 @@ export function createKartController(scene, spawn) {
   }
   render(1);
 
-  return { mesh, state, input: input.state, touch: input.touch, update, render };
+  return { mesh, state, input: input.state, touch: input.touch, respawn, update, render };
 }

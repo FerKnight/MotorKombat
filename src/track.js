@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import contract from './contract.js';
 
-const A = 60, B = 38, WIDTH = 14, SEGMENTS = 64;
+import { A, B, WIDTH, HALF, MARGIN, locate } from './track_geometry.js';
+
+const SEGMENTS = 64;
 
 // Punto del óvalo en el ángulo t, desplazado `offset` hacia fuera.
 function ovalPoint(t, offset = 0) {
@@ -44,7 +46,7 @@ function addPosts(scene) {
   const m = new THREE.Matrix4();
   for (let i = 0; i < count; i++) {
     const t = (Math.floor(i / 2) / SEGMENTS) * Math.PI * 2;
-    const p = ovalPoint(t, (i % 2 ? 1 : -1) * (WIDTH / 2 + 0.8));
+    const p = ovalPoint(t, (i % 2 ? 1 : -1) * (HALF + 1.4));
     posts.setMatrixAt(i, m.makeTranslation(p.x, 0.6, p.z));
   }
   scene.add(posts);
@@ -66,13 +68,15 @@ export function createTrack(scene) {
     line.position.set(p.x, 0.03, p.z);
     line.rotation.y = headingAt(t);
     scene.add(line);
-    return { ...cp, x: p.x, z: p.z, heading: headingAt(t), halfWidth: WIDTH / 2 };
+    // Segmento de cruce: perpendicular a la marcha.
+    const a = ovalPoint(t, -(HALF + MARGIN)), b = ovalPoint(t, HALF + MARGIN);
+    return { ...cp, ax: a.x, az: a.z, bx: b.x, bz: b.z, x: p.x, z: p.z, heading: headingAt(t), halfWidth: WIDTH / 2 };
   });
 
   const hazards = contract.track.hazards.map((hazard, i) => {
     const [k, offset] = [[0.75, 3], [1.6, -3]][i];
     const p = ovalPoint(k * Math.PI, offset);
-    const radius = 3;
+    const radius = 2.5;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 10), new THREE.MeshBasicMaterial({ color: 0xc8321e }));
     disc.rotation.x = -Math.PI / 2;
     disc.position.set(p.x, 0.06, p.z);
@@ -81,5 +85,5 @@ export function createTrack(scene) {
   });
 
   const start = ovalPoint(0.08);
-  return { id: contract.track.id, checkpoints, hazards, spawn: { x: start.x, z: start.z, heading: headingAt(0.08) } };
+  return { id: contract.track.id, locate, checkpoints, hazards, spawn: { x: start.x, z: start.z, heading: headingAt(0.08) } };
 }
