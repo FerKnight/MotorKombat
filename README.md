@@ -3,7 +3,8 @@
 Framework de carreras de karts con combate (Three.js, módulos ES).
 
 ## Estructura
-- `src/config.js`: pilotos, pistas y reglas
+- `src/config.js`: pilotos y reglas
+- `data/tracks.json`: pistas (puntos, cajas, prensas, turbos y barro)
 - `src/track.js`: construcción de la pista
 - `src/kart.js`: física y modelos (.glb opcional)
 - `src/weapons.js`: armas

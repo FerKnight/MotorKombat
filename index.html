@@ -12,6 +12,10 @@ canvas{display:block}
 button{font:inherit;color:inherit;background:rgba(246,239,226,.16);border:2px solid #f6efe2;border-radius:14px;padding:14px 18px;touch-action:none}
 .pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
 .pad button{min-width:66px;height:66px}
+#msg{overflow:auto;justify-content:safe center;padding:16px}
+#tracks{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;width:100%}
+#tracks button.sel{background:#ffb000;color:#17121f}
+#tracks small{display:block;font-size:12px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -19,7 +23,7 @@ button{font:inherit;color:inherit;background:rgba(246,239,226,.16);border:2px so
 <div id="hud"><div id="info"></div><div id="item"></div></div>
 <div class="pad" style="left:10px"><button data-k="left">◀</button><button data-k="right">▶</button></div>
 <div class="pad" style="right:10px"><button data-k="brake">Freno</button><button data-k="fire">Arma</button></div>
-<div id="msg"><h1>Chatarra Furiosa</h1><p id="sub">Flechas o WASD para conducir, espacio para el arma.</p><button id="go">Correr</button></div>
+<div id="msg"><h1>Chatarra Furiosa</h1><p id="sub">Elige pista</p><div id="tracks"></div><button id="go">Correr</button><small id="update"></small></div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RACE } from './config.js';
+import { RACE, SCENERY } from './config.js';
 
 export class Track {
   constructor(scene, def) {
@@ -31,7 +31,7 @@ export class Track {
       m.lookAt(this.at(i+2, s*(W/2 + 0.8), 0.6));
       scene.add(m);
     }
-    this.decorate(scene, def.scenery);
+    this.decorate(scene, SCENERY);
   }
   decorate(scene, list = []) {
     const spots = [];
