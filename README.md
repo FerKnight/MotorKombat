@@ -13,3 +13,6 @@ Framework de carreras de karts con combate (Three.js, módulos ES).
 
 ## Ejecutar
 Necesita un servidor (no funciona abriendo el archivo): GitHub Pages o `python -m http.server`.
+
+## Versiones
+Al publicar cambios, sube el número de `version` en `version.json` para que los navegadores descarguen la versión nueva.
