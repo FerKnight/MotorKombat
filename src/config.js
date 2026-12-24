@@ -16,6 +16,8 @@ export const TRACKS = {
     points: [[0,0],[0,70],[35,115],[90,100],[80,50],[120,10],[105,-55],[45,-45],[5,-70]],
     crates: [50, 150, 260, 360],
     presses: [90, 230, 330],
+    // decorado: [archivo, altura]
+    scenery: [['twisted-tree', 9], ['alien-tree', 7], ['low-poly-red-barn', 10], ['low-poly-open-barn', 9]],
     sky: 0x2a1d38, ground: 0x5a3b2e, road: 0x4a4652,
   },
 };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RACE } from './config.js';
 
 export class Track {
@@ -30,6 +31,26 @@ export class Track {
       m.lookAt(this.at(i+2, s*(W/2 + 0.8), 0.6));
       scene.add(m);
     }
+    this.decorate(scene, def.scenery);
+  }
+  decorate(scene, list = []) {
+    const spots = [];
+    for (let i = 0; i < this.n; i += 11) {
+      const p = this.at(i, (spots.length % 2 ? 1 : -1) * (RACE.width/2 + 12));
+      // No colocar nada sobre otro tramo de la pista
+      if (this.pts.every(q => q.distanceTo(p) > RACE.width/2 + 7)) spots.push(p);
+    }
+    list.forEach(([name, height], n) => new GLTFLoader().load(`assets/${name}.glb`, g => {
+      const size = new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3());
+      g.scene.scale.setScalar(height / size.y);
+      const minY = new THREE.Box3().setFromObject(g.scene).min.y;
+      spots.filter((_, i) => i % list.length === n).forEach(p => {
+        const o = g.scene.clone();
+        o.position.copy(p).setY(-minY);
+        o.rotation.y = p.x + p.z;
+        scene.add(o);
+      });
+    }));
   }
   wrap(i) { return (i + this.n) % this.n; }
   dir(i) { return this.pts[this.wrap(i+1)].clone().sub(this.pts[this.wrap(i-1)]).normalize(); }
