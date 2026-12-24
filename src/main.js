@@ -5,6 +5,8 @@ import { createTrack } from './track.js';
 import { createKartController } from './kart_controller.js';
 import { createRace } from './race.js';
 import { createAI } from './ai.js';
+import { createKartCollision } from './kart_collision.js';
+import { createBump } from './bump.js';
 
 const { fog, antialias, adaptiveResolution } = contract.graphics;
 const STEP = 1 / contract.performance.physicsHz;
@@ -39,6 +41,10 @@ const race = createRace(track, [kart, ai.kart], (event, data) => {
     document.title = `${player.position}.º - Prototipo de kart`;
   }
 });
+
+const logEvent = (event, data) => console.info(event, JSON.stringify(data));
+const collision = createKartCollision(track, [kart, ai.kart], logEvent);
+const bump = createBump(track, [kart, ai.kart], logEvent);
 
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -79,8 +85,10 @@ renderer.setAnimationLoop((now) => {
   last = now;
   while (acc >= STEP) {
     kart.update(STEP);
-    ai.update(STEP);
-    race.update();
+    ai.update(STEP);      // entradas y movimiento
+    collision.update();   // separación e impulso entre karts
+    bump.update();        // embestida Q/E
+    race.update();        // muro, trampas, checkpoints y posiciones
     acc -= STEP;
   }
   kart.render(acc / STEP);

@@ -62,7 +62,7 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
   const mesh = createMesh(color);
   scene.add(mesh);
 
-  const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false };
+  const state = { id, x: spawn.x, z: spawn.z, heading: spawn.heading, vx: 0, vz: 0, speed: 0, drifting: false, bumpDir: 0, bumpWindow: 0, respawnLock: 0 };
   const prev = { x: state.x, z: state.z, heading: state.heading };
   let bumpTimer = 0, wasL = false, wasR = false, wasSpecial = false;
 
@@ -95,8 +95,12 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     lateral *= Math.exp(-(state.drifting ? C.driftGrip : C.grip) * dt);
 
     bumpTimer = Math.max(0, bumpTimer - dt);
+    state.bumpWindow = Math.max(0, state.bumpWindow - dt);
+    state.respawnLock = Math.max(0, state.respawnLock - dt);
     const hitL = i.bumpLeft && !wasL, hitR = i.bumpRight && !wasR;
-    if (bumpTimer === 0 && hitL !== hitR) {
+    if (bumpTimer === 0 && state.respawnLock === 0 && hitL !== hitR) {
+      state.bumpDir = hitR ? 1 : -1;
+      state.bumpWindow = 0.25; // tiempo en que la embestida puede alcanzar a otro kart
       lateral += hitR ? C.bumpImpulse : -C.bumpImpulse;
       bumpTimer = C.bumpCooldown;
     }
@@ -120,6 +124,8 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     state.vx = state.vz = state.speed = 0;
     state.drifting = false;
     bumpTimer = 0;
+    state.bumpWindow = 0;
+    state.respawnLock = 1; // sin Bump durante 1 s
   }
 
   // Interpola entre pasos fijos para evitar tirones en pantallas de más de 60 Hz.

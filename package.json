@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "test": "node test/hito2.test.mjs && node test/hito3.test.mjs" } }
+{ "type": "module", "private": true, "scripts": { "test": "node test/hito2.test.mjs && node test/hito3.test.mjs && node test/hito4.test.mjs" } }
