@@ -11,6 +11,8 @@ export const TUNING = {
 };
 
 const KEYS = contract.controls.keyboard;
+// Aturdimiento: -35% velocidad máxima y -50% dirección.
+export const STUN = { duration: 0.65, speedFactor: 0.65, steerFactor: 0.5 };
 export const KART_RADIUS = 1.0; // provisional, usado por las trampas
 const ACTIONS = Object.keys(KEYS);
 
@@ -75,16 +77,16 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     input.poll();
     const i = input.state;
     state.stunTime = Math.max(0, state.stunTime - dt);
-    const stunned = state.stunTime > 0; // aturdido: sin motor, giro, Bump ni especial
+    const stunned = state.stunTime > 0;
     prev.x = state.x; prev.z = state.z; prev.heading = state.heading;
 
     // Giro: depende de la velocidad y se invierte en reversa.
-    const steer = stunned ? 0 : (i.steerLeft ? 1 : 0) - (i.steerRight ? 1 : 0);
+    const steer = (i.steerLeft ? 1 : 0) - (i.steerRight ? 1 : 0);
     const oldFx = Math.sin(state.heading), oldFz = Math.cos(state.heading);
     const rolling = state.vx * oldFx + state.vz * oldFz;
     state.drifting = i.powerSlide && steer !== 0 && rolling > C.driftMinSpeed;
     const authority = Math.max(-1, Math.min(1, rolling / 8));
-    state.heading += steer * (state.drifting ? C.driftTurnRate : C.turnRate) * authority * dt;
+    state.heading += steer * (state.drifting ? C.driftTurnRate : C.turnRate) * authority * (stunned ? STUN.steerFactor : 1) * dt;
 
     // Velocidad separada en avance y deslizamiento lateral.
     const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
@@ -93,12 +95,16 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     let lateral = state.vx * rx + state.vz * rz;
 
     const boosted = state.boostTime > 0;
-    if (stunned) forward = approach(forward, 0, C.drag * dt);
-    else if (i.accelerate && !i.reverse) {
-      forward = approach(forward, C.maxSpeed * (boosted ? BOOST.speed : 1), C.accel * (boosted ? BOOST.accel : 1) * dt);
+    if (i.accelerate && !i.reverse) {
+      const top = C.maxSpeed * (boosted ? BOOST.speed : 1) * (stunned ? STUN.speedFactor : 1);
+      forward = approach(forward, top, C.accel * (boosted ? BOOST.accel : 1) * dt);
     } else if (i.reverse && !i.accelerate) {
       forward = forward > 0.5 ? approach(forward, 0, C.brake * dt) : approach(forward, -C.maxReverse, C.accel * dt);
     } else forward = approach(forward, 0, C.drag * dt);
+
+    // Aturdido: el tope reducido se alcanza frenando, también con el acelerador suelto.
+    const stunTop = C.maxSpeed * STUN.speedFactor * (boosted ? BOOST.speed : 1);
+    if (stunned && forward > stunTop) forward = Math.max(stunTop, forward - C.brake * dt);
 
     lateral *= Math.exp(-(state.drifting ? C.driftGrip : C.grip) * dt);
 
@@ -106,7 +112,7 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     state.bumpWindow = Math.max(0, state.bumpWindow - dt);
     state.respawnLock = Math.max(0, state.respawnLock - dt);
     const hitL = i.bumpLeft && !wasL, hitR = i.bumpRight && !wasR;
-    if (!stunned && bumpTimer === 0 && state.respawnLock === 0 && hitL !== hitR) {
+    if (bumpTimer === 0 && state.respawnLock === 0 && hitL !== hitR) {
       state.bumpDir = hitR ? 1 : -1;
       state.bumpWindow = 0.25; // tiempo en que la embestida puede alcanzar a otro kart
       lateral += hitR ? C.bumpImpulse : -C.bumpImpulse;
@@ -114,7 +120,7 @@ export function createKartController(scene, spawn, { id = 'player', color = 0x7a
     }
     wasL = i.bumpLeft; wasR = i.bumpRight;
 
-    if (!stunned && i.special && !wasSpecial) useSpecial();
+    if (i.special && !wasSpecial) useSpecial();
     wasSpecial = i.special;
 
     state.vx = fx * forward + rx * lateral;

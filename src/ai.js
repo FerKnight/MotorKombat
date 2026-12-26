@@ -1,17 +1,19 @@
 // IA básica: sigue el óvalo y esquiva trampas. Usa el mismo controlador que el jugador, sin rubber-banding.
 import contract from './contract.js';
 import { BOOST } from './boost.js';
+import { ASSIGNMENT } from './specials.js';
 import { createKartController } from './kart_controller.js';
 import { A, B, locate } from './track_geometry.js';
 
 // [POR DEFINIR] ajustes de dificultad "basic".
-export const AI_TUNING = { cruise: 24, turnSpeed: 10, lookAhead: 0.18, avoidFrom: 0.6, avoidUntil: 0.1, avoidOffset: 2.5, deadZone: 0.04 };
+export const AI_TUNING = { cruise: 24, turnSpeed: 10, lookAhead: 0.18, avoidFrom: 0.6, avoidUntil: 0.1, avoidOffset: 2.5, deadZone: 0.04,
+  think: 0.5, shotRange: 35, shotSide: 2, bombRange: 15, bombSide: 5 };
 
 const TAU = Math.PI * 2;
 const angleOf = (x, z) => Math.atan2(z / B, x / A);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createAI(scene, track, { avoidHazards = true } = {}) {
+export function createAI(scene, track, { avoidHazards = true, opponent = null, canTarget = () => true } = {}) {
   const kart = createKartController(scene, track.grid[contract.ai.id], { id: contract.ai.id, color: 0x1f4f7a, keyboard: false });
   const where = {};
   // Carril de escape de cada trampa: el lado contrario a su centro.
@@ -21,13 +23,27 @@ export function createAI(scene, track, { avoidHazards = true } = {}) {
     return { angle: angleOf(h.x, h.z), offset: (outer ? -1 : 1) * AI_TUNING.avoidOffset };
   });
 
-  let held = 0;
+  let think = 0;
+  const special = ASSIGNMENT[contract.ai.id];
+
+  // ¿Hay un rival al que el especial pueda alcanzar ahora?
+  function hasTarget() {
+    const s = kart.state, o = opponent;
+    if (!o || o.respawnLock > 0 || s.respawnLock > 0 || !canTarget()) return false;
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    const along = (o.x - s.x) * fx + (o.z - s.z) * fz;
+    const side = Math.abs((o.x - s.x) * fz - (o.z - s.z) * fx);
+    if (special === 'kart_projectile') return along > 2 && along <= AI_TUNING.shotRange && side <= AI_TUNING.shotSide;
+    return along < -2 && along >= -AI_TUNING.bombRange && side <= AI_TUNING.bombSide;
+  }
 
   function update(dt) {
-    // Usa la carga 2 s después de tenerla (pulsación de un solo paso).
-    held = kart.state.specialCharges > 0 ? held + dt : 0;
-    kart.touch.special = held > 2;
-    if (held > 2) held = 0;
+    kart.touch.special = false;
+    think += dt;
+    if (think >= AI_TUNING.think - 1e-9) {
+      think = 0;
+      kart.touch.special = kart.state.specialCharges > 0 && hasTarget();
+    }
     const s = kart.state, t = angleOf(s.x, s.z);
     let offset = 0;
     if (avoidHazards) {

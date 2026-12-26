@@ -1,9 +1,9 @@
 // Disparo frontal en línea recta. Se destruye al impactar, agotar alcance o salir de la pista.
 import * as THREE from 'three';
-import { KART_RADIUS } from './kart_controller.js';
+import { KART_RADIUS, STUN } from './kart_controller.js';
 import { HALF } from './track_geometry.js';
 
-export const PROJECTILE = { speed: 60, range: 55, radius: 0.6, stun: 1.2 }; // provisional
+export const PROJECTILE = { speed: 60, range: 55, radius: 0.6, stun: STUN.duration }; // provisional
 
 const geometry = new THREE.OctahedronGeometry(PROJECTILE.radius);
 const material = new THREE.MeshBasicMaterial({ color: 0xff7a1a });

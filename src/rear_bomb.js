@@ -1,8 +1,9 @@
 // Mina trasera: se arma, espera a un rival y explota en radio. No afecta al propietario.
 import * as THREE from 'three';
+import { STUN } from './kart_controller.js';
 import { HALF } from './track_geometry.js';
 
-export const BOMB = { dropBehind: 3, arm: 0.8, life: 12, trigger: 2.2, blast: 3.5, stun: 1.5 }; // provisional
+export const BOMB = { dropBehind: 3, arm: 0.8, life: 12, trigger: 2.2, blast: 3.5, stun: STUN.duration }; // provisional
 
 const geometry = new THREE.DodecahedronGeometry(0.7);
 const idle = new THREE.MeshBasicMaterial({ color: 0x777788 });

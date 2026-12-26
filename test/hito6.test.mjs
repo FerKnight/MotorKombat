@@ -95,13 +95,13 @@ await test('morir limpia lo activo y conserva la carga no usada', () => {
   g.ai.kart.respawn(60, 0, 0); run(g, 1);
   assert.equal(g.specials.active.length, 0); assert.equal(g.b.specialCharges, 1);
 });
-await test('aturdido no acelera ni dispara', () => {
-  const g = setup(); g.a.stunTime = 1; g.a.specialCharges = 1;
+await test('aturdido sigue acelerando y puede disparar', () => {
+  const g = setup(); g.a.stunTime = 0.65; g.a.specialCharges = 1;
   Object.assign(g.player.touch, { accelerate: true, special: true }); g.player.update(1 / 60);
-  assert.equal(g.a.speed, 0); assert.equal(g.a.specialRequest, false);
+  assert.ok(g.a.speed > 0); assert.equal(g.a.specialRequest, true);
 });
-await test('la IA usa su carga', () => {
+await test('la IA sin objetivo conserva su carga', () => {
   const g = setup(); Object.assign(g.b, g.track.grid.ai_01); g.b.specialCharges = 1;
   for (let i = 0; i < 180; i++) { g.ai.update(1 / 60); g.specials.update(1 / 60); }
-  assert.equal(count(g, 'SPECIAL_ACTIVATED'), 1);
+  assert.equal(count(g, 'SPECIAL_ACTIVATED'), 0); assert.equal(g.b.specialCharges, 1);
 });

@@ -28,7 +28,6 @@ export function createSpecials(scene, track, karts, race, onEvent = () => {}, { 
     const special = kartDef.special.id;
     const hit = (victim, stun) => {
       victim.stunTime = Math.max(victim.stunTime, stun);
-      victim.vx *= 0.2; victim.vz *= 0.2; victim.speed *= 0.2;
       onEvent('SPECIAL_HIT', { from: owner.id, to: victim.id, special });
     };
     const entity = factories[special](owner, { scene, track, karts, canHit, hit });

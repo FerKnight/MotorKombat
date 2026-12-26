@@ -1,5 +1,5 @@
 // Versiones semver y consulta del manifiesto. Sin DOM.
-export const APP_VERSION = '0.1.6';
+export const APP_VERSION = '0.1.7';
 
 function parse(v) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(v).trim());

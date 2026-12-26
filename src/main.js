@@ -10,6 +10,7 @@ import { createBump } from './bump.js';
 import { createBoost } from './boost.js';
 import { createPickups } from './pickups.js';
 import { createSpecials } from './specials.js';
+import { createHud } from './hud.js';
 
 // Datos ajustables: siempre frescos, sin caché.
 const response = await fetch('./data/pickups.json', { cache: 'no-store' });
@@ -39,15 +40,10 @@ const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
 
 const track = createTrack(scene);
 const kart = createKartController(scene, track.grid.player);
-const ai = createAI(scene, track);
+const ai = createAI(scene, track, { opponent: kart.state, canTarget: () => !race.racers[0].finished });
 
 const race = createRace(track, [kart, ai.kart], (event, data) => {
   console.info(event, JSON.stringify(data));
-  // Indicador provisional sin HUD: la posición del jugador va en el título de la pestaña.
-  if (event === 'POSITIONS_UPDATED') {
-    const player = data.positions.find((p) => p.id === 'player');
-    document.title = `${player.position}.º - Prototipo de kart`;
-  }
 });
 
 const logEvent = (event, data) => console.info(event, JSON.stringify(data));
@@ -58,6 +54,8 @@ const boost = createBoost([kart, ai.kart], logEvent);
 const pickups = createPickups(scene, track, [kart, ai.kart], pickupConfig, boost, logEvent);
 
 const specials = createSpecials(scene, track, [kart, ai.kart], race, logEvent);
+
+const hud = createHud(document.body);
 
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -110,5 +108,6 @@ renderer.setAnimationLoop((now) => {
   kart.render(acc / STEP);
   ai.kart.render(acc / STEP);
   updateCamera();
+  hud.update(race.racers[0], kart.state, race.racers.length);
   renderer.render(scene, camera);
 });

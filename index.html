@@ -15,10 +15,10 @@
 <body>
 <h1>Prototipo de kart</h1>
 <p id="status">Comprobando versión…</p>
-<p><a id="play" href="game.html?v=0.1.6">Jugar</a></p>
+<p><a id="play" href="game.html?v=0.1.7">Jugar</a></p>
 <p><button id="update" type="button" hidden>Actualizar</button></p>
 <script type="module">
-import { checkVersion } from './src/version.js?v=0.1.6';
+import { checkVersion } from './src/version.js?v=0.1.7';
 const status = document.getElementById('status');
 const update = document.getElementById('update');
 const result = await checkVersion();

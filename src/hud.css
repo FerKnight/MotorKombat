@@ -1,0 +1,14 @@
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #e8e2d4;
+  font: bold 20px system-ui, sans-serif;
+  text-shadow: 2px 2px 0 #000;
+}
+#hud div { position: absolute; }
+#hud-position { top: 12px; left: 16px; font-size: 32px; color: #ffd700; }
+#hud-lap { top: 12px; right: 16px; }
+#hud-charge { bottom: 16px; left: 16px; }
+#hud-boost { bottom: 16px; right: 16px; color: #00ff55; }
+#hud-version { top: 4px; left: 50%; font-size: 11px; opacity: 0.6; }
